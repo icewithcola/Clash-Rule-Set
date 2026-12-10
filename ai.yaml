@@ -14,6 +14,7 @@ payload:
   - 'alkalimakersuite-pa.clients6.google.com'
   - 'webchannel-alkalimakersuite-pa.clients6.google.com'
   - 'gemini.gstatic.com'
+  - 'daily-cloudcode-pa.googleapis.com'
 
   # ChatGPT, OpenAI API, Sora, and realtime voice
   - '+.openai.com'
