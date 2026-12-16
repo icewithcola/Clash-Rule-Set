@@ -1,0 +1,162 @@
+name: 'Siri 大模型'
+desc: '把 Siri 的通用问答和画图改成用你自己的 OpenAI 兼容大模型，写作工具和视觉智能也一并接管，每一项都能单独开关。支持自定义 OpenAI 兼容接口（/chat/completions 与 /images/generations），设置面板里还能添加多份自定义配置。密钥和模型名可以在覆写参数里填，也可以在设置面板里改：iOS 设置 > 千问 > 反馈与申诉。状态看首页的磁贴。'
+author: 'baby (OpenAI-Compatible Stash Fork)'
+homepage: 'https://github.com/icewithcola/Clash-Rule-Set/tree/master/siri-llm'
+icon: 'https://raw.githubusercontent.com/icewithcola/Clash-Rule-Set/master/siri-llm/docs/icon.png'
+category: 'AI'
+date: '2026-12-16'
+version: '1.6.2'
+arguments-version: 1
+arguments:
+  BaseURL:
+    type: input
+    title: '[OpenAI 兼容] 接口地址'
+    description: '写到 /v1 为止，例如 https://example.com/v1。只写域名时会自动补上 /v1。'
+  ApiKey:
+    type: input
+    title: '[OpenAI 兼容] 密钥'
+    description: '自己搭的服务不需要密钥时可以留空。'
+  Model:
+    type: input
+    title: '[OpenAI 兼容] 模型名称'
+    description: '按服务商给的名称填写，必填。'
+  ImageProvider:
+    type: select
+    title: '[画图] 是否启用画图'
+    description: '对话模型需要支持工具调用。'
+    default: 'off'
+    options:
+      - value: 'off'
+        label: '不画图'
+      - value: 'default'
+        label: '使用上面配置的接口和密钥画图'
+  ImageModel:
+    type: input
+    title: '[画图] 模型名称'
+    description: '启用画图时必填，调用 /images/generations。'
+  SystemPrompt:
+    type: input
+    title: '[通用] 系统提示词'
+    description: '留空用内置的。'
+  ComposePrompt:
+    type: input
+    title: '[创作] 系统提示词'
+    description: '写作工具里的「撰写」用。留空用内置的。输出格式的要求（正文加三条修改建议）会自动附在后面，不用写。'
+  VisionPrompt:
+    type: input
+    title: '[视觉智能] 系统提示词'
+    description: '相机识图用。留空用内置的。'
+  MaxTokens:
+    type: input
+    title: '[通用] 回答最多多少 token'
+    description: '留空由服务商决定。'
+  Timeout:
+    type: input
+    title: '[通用] 最多等多少秒'
+    description: '要等模型写完才会显示，画图更慢。范围 10 到 110，默认 60。'
+    default: '60'
+  Policy:
+    type: input
+    title: '[通用] 请求模型时走哪个策略'
+    description: '留空按你的规则自动选。连不上时，填你的代理策略组名称。'
+  AccountText:
+    type: input
+    title: '[设置页] 账号名处显示的文字'
+    description: '可以用：{provider} 服务商、{model} 模型名。用「 · 」隔开成几段，哪一段的内容是空的，这一段就不显示。'
+    default: '{model}'
+  EnableChat:
+    type: switch
+    title: '[接管] Siri 对话'
+    description: '开启：用你的模型回答；关闭：原样交给千问'
+    default: true
+  EnableCompose:
+    type: switch
+    title: '[接管] 写作工具里的「撰写」'
+    description: '开启：用你的模型来写；关闭：原样交给千问'
+    default: true
+  EnableVision:
+    type: switch
+    title: '[接管] 视觉智能（相机识图）'
+    description: '开启：用你的模型识图，模型必须能识图；关闭：原样交给千问'
+    default: true
+  EnableAccount:
+    type: switch
+    title: '[接管] 设置页里的账号名'
+    description: '开启：显示当前模型名；关闭：显示千问原来的账号'
+    default: true
+  LogLevel:
+    type: select
+    title: '[调试] 日志等级'
+    default: 'WARN'
+    options:
+      - value: 'OFF'
+        label: '关闭'
+      - value: 'ERROR'
+        label: '只记录错误'
+      - value: 'WARN'
+        label: '警告及以上'
+      - value: 'INFO'
+        label: '信息及以上'
+      - value: 'DEBUG'
+        label: '调试'
+      - value: 'ALL'
+        label: '全部'
+
+http:
+  mitm:
+    - prod-yabuli.qianwen.com
+    - oauth2-open.qianwen.com
+    - yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com
+  script:
+    - match: '^https:\/\/prod-yabuli\.qianwen\.com\/v1\/sessions\/(?:[\w-]+\/)?responses(?:\?.*)?$'
+      name: SiriLLM.request
+      type: request
+      require-body: true
+      max-size: 4194304
+      timeout: 120
+      argument: '{"BaseURL":${args.BaseURL|json},"ApiKey":${args.ApiKey|json},"Model":${args.Model|json},"ImageProvider":${args.ImageProvider|json},"ImageModel":${args.ImageModel|json},"SystemPrompt":${args.SystemPrompt|json},"ComposePrompt":${args.ComposePrompt|json},"VisionPrompt":${args.VisionPrompt|json},"MaxTokens":${args.MaxTokens|json},"Timeout":${args.Timeout|json},"Policy":${args.Policy|json},"AccountText":${args.AccountText|json},"EnableChat":${args.EnableChat|json},"EnableCompose":${args.EnableCompose|json},"EnableVision":${args.EnableVision|json},"EnableAccount":${args.EnableAccount|json},"LogLevel":${args.LogLevel|json}}'
+    - match: '^https:\/\/oauth2-open\.qianwen\.com\/gateway\/oauth2\/me(?:\?.*)?$'
+      name: SiriLLM.account
+      type: request
+      timeout: 30
+      argument: '{"BaseURL":${args.BaseURL|json},"ApiKey":${args.ApiKey|json},"Model":${args.Model|json},"ImageProvider":${args.ImageProvider|json},"ImageModel":${args.ImageModel|json},"SystemPrompt":${args.SystemPrompt|json},"ComposePrompt":${args.ComposePrompt|json},"VisionPrompt":${args.VisionPrompt|json},"MaxTokens":${args.MaxTokens|json},"Timeout":${args.Timeout|json},"Policy":${args.Policy|json},"AccountText":${args.AccountText|json},"EnableChat":${args.EnableChat|json},"EnableCompose":${args.EnableCompose|json},"EnableVision":${args.EnableVision|json},"EnableAccount":${args.EnableAccount|json},"LogLevel":${args.LogLevel|json}}'
+    - match: '^https:\/\/yabuli-sh-prod\.oss-cn-shanghai\.aliyuncs\.com\/yabuli\/image-generation\/prod\/final\/siri-llm\/[0-9a-f]+\.(?:png|jpg|webp)(?:\?.*)?$'
+      name: SiriLLM.image
+      type: request
+      binary-mode: true
+      timeout: 30
+      argument: '{"LogLevel":${args.LogLevel|json}}'
+    - match: '^https:\/\/oauth2-open\.qianwen\.com(?:\/gateway\/oauth\/banned(?:\?.*)?|\/siri-llm\/.*)$'
+      name: SiriLLM.web
+      type: request
+      require-body: true
+      max-size: 262144
+      timeout: 70
+      argument: '{"BaseURL":${args.BaseURL|json},"ApiKey":${args.ApiKey|json},"Model":${args.Model|json},"ImageProvider":${args.ImageProvider|json},"ImageModel":${args.ImageModel|json},"SystemPrompt":${args.SystemPrompt|json},"ComposePrompt":${args.ComposePrompt|json},"VisionPrompt":${args.VisionPrompt|json},"MaxTokens":${args.MaxTokens|json},"Timeout":${args.Timeout|json},"Policy":${args.Policy|json},"AccountText":${args.AccountText|json},"EnableChat":${args.EnableChat|json},"EnableCompose":${args.EnableCompose|json},"EnableVision":${args.EnableVision|json},"EnableAccount":${args.EnableAccount|json},"LogLevel":${args.LogLevel|json}}'
+
+tiles:
+  - name: SiriLLM.panel
+    interval: 600
+    title: 'Siri 大模型'
+    content: '点一下打开设置面板'
+    icon: 'waveform'
+    backgroundColor: '#636366'
+    url: 'https://oauth2-open.qianwen.com/gateway/oauth/banned'
+    argument: '{"BaseURL":${args.BaseURL|json},"ApiKey":${args.ApiKey|json},"Model":${args.Model|json},"ImageProvider":${args.ImageProvider|json},"ImageModel":${args.ImageModel|json},"SystemPrompt":${args.SystemPrompt|json},"ComposePrompt":${args.ComposePrompt|json},"VisionPrompt":${args.VisionPrompt|json},"MaxTokens":${args.MaxTokens|json},"Timeout":${args.Timeout|json},"Policy":${args.Policy|json},"AccountText":${args.AccountText|json},"EnableChat":${args.EnableChat|json},"EnableCompose":${args.EnableCompose|json},"EnableVision":${args.EnableVision|json},"EnableAccount":${args.EnableAccount|json},"LogLevel":${args.LogLevel|json}}'
+
+script-providers:
+  SiriLLM.request:
+    url: https://raw.githubusercontent.com/icewithcola/Clash-Rule-Set/master/siri-llm/dist/SiriLLM.request.js
+    interval: 86400
+  SiriLLM.account:
+    url: https://raw.githubusercontent.com/icewithcola/Clash-Rule-Set/master/siri-llm/dist/SiriLLM.account.js
+    interval: 86400
+  SiriLLM.image:
+    url: https://raw.githubusercontent.com/icewithcola/Clash-Rule-Set/master/siri-llm/dist/SiriLLM.image.js
+    interval: 86400
+  SiriLLM.web:
+    url: https://raw.githubusercontent.com/icewithcola/Clash-Rule-Set/master/siri-llm/dist/SiriLLM.web.js
+    interval: 86400
+  SiriLLM.panel:
+    url: https://raw.githubusercontent.com/icewithcola/Clash-Rule-Set/master/siri-llm/dist/SiriLLM.panel.js
+    interval: 86400
